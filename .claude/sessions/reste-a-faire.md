@@ -20,3 +20,7 @@ Items encore ouverts repris des sessions archivées. Cocher puis retirer un item
 - [ ] Petit reste : `/objectif/fin` montre la nouvelle forme si la candidature qui finit l'objectif fait aussi évoluer (avant la scène) — 19/11
 - [ ] Plus tard si besoin : faire tenir l'aperçu de `dev` pour l'encart (protection Vercel) — 19/11
 - [ ] Boss final : les coups du binôme ne comptent que s'il a un objectif en cours ; à revoir seulement si ça se voit — 19/11
+- [ ] **Boss à l'échéance (31/12)** : vérifier d'abord que le Golem ATS affiche 34 PV et « Encore N coups pour guérir ». Puis trancher trois cas (maquette `boss-echeance.html`), recommandations faites, sans réponse d'Adrien : plafonner le boss au rythme de l'objectif précédent après une victoire en avance ; duel final au prorata si l'échéance tombe en milieu de semaine ; bandage laissé tel quel après le dernier duel — 20/11
+- [ ] Duel du 25/12 le jour de Noël : rien de prévu, à décaler ou non — 20/11
+- [ ] Pas de test de composant possible : Vitest n'inclut que `*.test.ts` et ne transforme pas le JSX ; à régler si on veut tester l'affichage — 20/11
+- [ ] Contraste faible dans `docs/maquettes/encart-libre-sans-compagnon.html`, remonté par un outil de vérification — 20/11
