@@ -1,4 +1,4 @@
-import { avatarState, countsByDay, currentStreak, type Mood } from "@/game/avatar";
+import { avatarState, countsByDay, currentStreak, reconquestHint, type Mood } from "@/game/avatar";
 import { addDays, parisDay, type Day } from "@/game/calendar";
 import { formForLevel, levelFromXp, type Form } from "@/game/levels";
 import { isCompanion, type CompanionId, type QuestRow } from "@/game/quests";
@@ -19,6 +19,8 @@ export type PlayerView = {
   title: string;
   mood: Mood;
   fallen: boolean;
+  /** Comment sortir de l'état déchu, null sinon. */
+  comeback: string | null;
   idleWorkdays: number;
   streak: number;
   goal: { target: number; done: number; deadline: Day; daysLeft: number } | null;
@@ -92,6 +94,7 @@ export function buildPlayerView(player: PlayerRow, apps: Application[], nudges: 
     title,
     mood: state.mood,
     fallen: state.fallen,
+    comeback: state.fallen ? reconquestHint(counts, today) : null,
     idleWorkdays: state.idleWorkdays,
     streak: currentStreak(counts, today),
     goal: goalView,

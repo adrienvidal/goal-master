@@ -335,6 +335,7 @@ export default async function HomePage(): Promise<React.ReactElement> {
                 <Streak days={me.streak} />
               </div>
               <span className="text-sm text-muted">{me.title}{wounded ? " · blessé" : ""}</span>
+              {me.comeback ? <span className="text-xs text-gold">{me.comeback}</span> : null}
               <Bar value={me.xpInLevel} max={me.xpForNext} label="Expérience du niveau" />
               <span className="num text-sm text-muted">{me.xpInLevel} / {me.xpForNext} XP</span>
             </div>

@@ -88,3 +88,17 @@ export function avatarState(counts: Map<Day, number>, levelForm: Form, today: Da
   const displayedForm = Math.max(1, levelForm - lostForms) as Form;
   return { mood, idleWorkdays: idle, lostForms, displayedForm, fallen, reconquests };
 }
+
+/** Ce qu'il reste à faire pour sortir de l'état déchu : 3 candidatures sur 2 jours consécutifs. À n'afficher que si l'avatar est déchu. */
+export function reconquestHint(counts: Map<Day, number>, today: Day): string {
+  const yesterday = counts.get(addDays(today, -1)) ?? 0;
+  const todayCount = counts.get(today) ?? 0;
+  if (yesterday > 0) return hint(Math.max(1, RECONQUEST_APPLICATIONS - yesterday) - todayCount, "aujourd'hui");
+  if (todayCount > 0) return hint(Math.max(1, RECONQUEST_APPLICATIONS - todayCount), "demain");
+  return `${RECONQUEST_APPLICATIONS} candidatures sur 2 jours d'affilée et tu retrouves ton armure`;
+}
+
+function hint(missing: number, when: string): string {
+  if (missing === 1) return `Une candidature ${when} et tu retrouves ton armure`;
+  return `Encore ${missing} candidatures ${when} et tu retrouves ton armure`;
+}

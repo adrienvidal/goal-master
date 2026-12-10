@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { avatarState, bestStreak, countsByDay, currentStreak } from "./avatar";
+import { avatarState, bestStreak, countsByDay, currentStreak, reconquestHint } from "./avatar";
 import type { Application } from "./xp";
 
 function counts(entries: Record<string, number>): Map<string, number> {
@@ -79,5 +79,20 @@ describe("avatarState", () => {
   test("fallen player who applies once then stops does not lose forms twice", () => {
     const s = avatarState(counts({ "2026-11-02": 1, "2026-11-12": 1 }), 4, "2026-11-16");
     expect(s).toMatchObject({ fallen: true, lostForms: 1 });
+  });
+});
+
+describe("reconquestHint", () => {
+  test("nothing yet: asks for 3 over 2 days in a row", () => {
+    expect(reconquestHint(counts({}), "2026-12-10")).toBe("3 candidatures sur 2 jours d'affilée et tu retrouves ton armure");
+  });
+  test("yesterday already counts: today is enough", () => {
+    expect(reconquestHint(counts({ "2026-12-09": 4 }), "2026-12-10")).toBe("Une candidature aujourd'hui et tu retrouves ton armure");
+    expect(reconquestHint(counts({ "2026-12-09": 1 }), "2026-12-10")).toBe("Encore 2 candidatures aujourd'hui et tu retrouves ton armure");
+    expect(reconquestHint(counts({ "2026-12-09": 1, "2026-12-10": 1 }), "2026-12-10")).toBe("Une candidature aujourd'hui et tu retrouves ton armure");
+  });
+  test("only today: the rest is for tomorrow", () => {
+    expect(reconquestHint(counts({ "2026-12-10": 1 }), "2026-12-10")).toBe("Encore 2 candidatures demain et tu retrouves ton armure");
+    expect(reconquestHint(counts({ "2026-12-10": 4 }), "2026-12-10")).toBe("Une candidature demain et tu retrouves ton armure");
   });
 });
