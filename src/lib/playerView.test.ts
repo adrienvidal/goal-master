@@ -24,6 +24,7 @@ test("counts today's applications and recent feed, ignoring cancelled ones", () 
   expect(v.feed.map((r) => r.kind === "application" && r.company)).toEqual(["Qonto", "Doctolib", "Malt"]);
   expect(v.goal?.done).toBe(3);
   expect(v.streak).toBe(2);
+  expect(v.comeback).toBeNull();
 });
 
 test("fallen title keeps the level form name", () => {
@@ -31,6 +32,7 @@ test("fallen title keeps the level form name", () => {
   const v = buildPlayerView(player, apps, [], [], goal, now);
   expect(v.mood).toBe("exhausted");
   expect(v.title).toBe(`${["Bébé", "Gamin", "Écuyer", "Homme d'armes"][v.levelForm - 1]} déchu`);
+  expect(v.comeback).toBe("3 candidatures sur 2 jours d'affilée et tu retrouves ton armure");
 });
 
 test("duplicate detection is case and space insensitive", () => {
