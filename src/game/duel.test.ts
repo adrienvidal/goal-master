@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { currentDuel, duelDayOf, isUrgent, isWounded, parisTime, pastDuels, type DuelInput } from "./duel";
+import { currentDuel, duelDayOf, isUrgent, parisTime, pastDuels, woundLeft, type DuelInput } from "./duel";
 import type { Application } from "./xp";
 
 let seq = 0;
@@ -110,23 +110,39 @@ describe("boss of the week", () => {
 });
 
 describe("after the duel", () => {
-  test("wounded after a defeat, healed by the next victory", () => {
-    const fresh = goals.map((g) => ({ ...g, createdAt: new Date("2026-11-16T08:00:00Z") }));
+  const fresh = goals.map((g) => ({ ...g, createdAt: new Date("2026-11-16T08:00:00Z") }));
+  const saturday = new Date("2026-11-21T10:00:00Z");
+
+  test("wounded after a defeat, not before", () => {
     const lost = { goals: fresh, apps: [], nudges: [] };
-    expect(isWounded(lost, new Date("2026-11-18T10:00:00Z"))).toBe(false);
-    expect(isWounded(lost, new Date("2026-11-21T10:00:00Z"))).toBe(true);
-    const comeback = { goals: fresh, apps: [...many("a", 10, "2026-11-23T09:00:00Z"), ...many("n", 10, "2026-11-24T09:00:00Z")], nudges: [] };
-    expect(isWounded(comeback, new Date("2026-11-28T10:00:00Z"))).toBe(false);
+    expect(woundLeft(lost, "a", new Date("2026-11-18T10:00:00Z"))).toBe(0);
+    expect(woundLeft(lost, "a", saturday)).toBe(3);
   });
 
-  test("healed as soon as the next boss has taken enough hits, without waiting for Friday", () => {
-    const fresh = goals.map((g) => ({ ...g, createdAt: new Date("2026-11-16T08:00:00Z") }));
+  test("3 applications since the lost duel heal their author only", () => {
+    const apps = [...many("a", 1, "2026-11-20T16:00:00Z"), ...many("a", 2, "2026-11-20T18:00:00Z")];
+    expect(woundLeft({ goals: fresh, apps, nudges: [] }, "a", saturday)).toBe(1);
+    const healed = { goals: fresh, apps: [...apps, app("a", "2026-11-21T09:00:00Z")], nudges: [] };
+    expect(woundLeft(healed, "a", saturday)).toBe(0);
+    expect(woundLeft(healed, "n", saturday)).toBe(3);
+  });
+
+  test("a cancelled application does not heal", () => {
+    const apps = [...many("a", 2, "2026-11-21T09:00:00Z"), app("a", "2026-11-21T09:00:00Z", true)];
+    expect(woundLeft({ goals: fresh, apps, nudges: [] }, "a", saturday)).toBe(1);
+  });
+
+  test("the next boss on the ground heals both, without waiting for Friday", () => {
     const monday = new Date("2026-11-23T20:00:00Z");
     const hp = currentDuel({ goals: fresh, apps: [], nudges: [] }, monday)!.hp;
-    const almost = { goals: fresh, apps: many("a", hp - 1, "2026-11-23T09:00:00Z"), nudges: [] };
-    expect(isWounded(almost, monday)).toBe(true);
-    const enough = { goals: fresh, apps: many("a", hp, "2026-11-23T09:00:00Z"), nudges: [] };
-    expect(isWounded(enough, monday)).toBe(false);
+    expect(woundLeft({ goals: fresh, apps: many("a", hp - 1, "2026-11-23T09:00:00Z"), nudges: [] }, "n", monday)).toBe(1);
+    expect(woundLeft({ goals: fresh, apps: many("a", hp, "2026-11-23T09:00:00Z"), nudges: [] }, "n", monday)).toBe(0);
+  });
+
+  test("still curable once the goals are over", () => {
+    const over = fresh.map((g) => ({ ...g, deadline: "2026-11-20" }));
+    expect(woundLeft({ goals: over, apps: [], nudges: [] }, "a", saturday)).toBe(3);
+    expect(woundLeft({ goals: over, apps: many("a", 3, "2026-11-21T09:00:00Z"), nudges: [] }, "a", saturday)).toBe(0);
   });
 
   test("urgent in the last 24 hours while the boss stands", () => {
