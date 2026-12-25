@@ -1,5 +1,6 @@
 // Duel de fin de semaine contre un boss, à deux (maquettes docs/maquettes/decor-et-duel.html).
 // Rien n'est stocké : tout se déduit des objectifs, des candidatures et des relances.
+import { RECOVERY_APPLICATIONS } from "./avatar";
 import { addDays, isWorkday, parisDay, type Day } from "./calendar";
 import type { QuestRow } from "./quests";
 import { levelFromXp } from "./levels";
@@ -143,14 +144,16 @@ export function hitsLeft(duel: Duel): number {
 }
 
 /**
- * Blessés après un duel perdu (purement visuel), jusqu'à ce que le boss suivant ait pris assez de coups
- * pour tomber : la guérison n'attend pas le vendredi.
+ * Candidatures qui manquent au joueur pour perdre son bandage après un duel perdu (purement visuel), 0 s'il n'est pas blessé.
+ * Chacun se soigne avec ses candidatures ; le boss suivant à terre guérit les deux, sans attendre le vendredi.
  */
-export function isWounded(input: DuelInput, now: Date): boolean {
+export function woundLeft(input: DuelInput, playerId: string, now: Date): number {
   const last = pastDuels(input, now)[0];
-  if (!last || last.won) return false;
+  if (!last || last.won) return 0;
+  const since = activeApplications(input.apps).filter((a) => a.userId === playerId && a.createdAt >= last.at).length;
+  const left = Math.max(0, RECOVERY_APPLICATIONS - since);
   const duel = currentDuel(input, now);
-  return duel ? hitsLeft(duel) > 0 : true;
+  return duel ? Math.min(left, hitsLeft(duel)) : left;
 }
 
 /** Les combattants, le joueur courant en premier. */

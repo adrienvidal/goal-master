@@ -191,7 +191,7 @@ L'inactivité dégrade l'**apparence** de l'avatar, jamais l'XP, le niveau ni le
 **Casques fermés** (Chevalier, Chevalier légendaire) : dès l'état Fatigué, la visière se relève pour montrer le visage creusé. Pour le Légendaire, le plumet retombe et l'aura s'éteint.
 
 - **Forme affichée** = forme du niveau, moins les formes perdues. Le niveau et la barre d'XP restent affichés tels quels.
-- **Reconquête** : 3 candidatures réparties sur 2 jours consécutifs → retour immédiat à la forme du niveau, quel que soit le nombre de formes perdues. Animation plein écran « Retour en grâce » : les joues reprennent leur couleur, le dos se redresse, la visière se referme.
+- **Reconquête** : 3 candidatures depuis la chute, le même jour ou non (règle du 25/12, `2026-12-25-guerison-simple-design.md`) → retour immédiat à la forme du niveau, quel que soit le nombre de formes perdues. Animation plein écran « Retour en grâce » : les joues reprennent leur couleur, le dos se redresse, la visière se referme.
 - Dès la première candidature, un avatar endormi ou fatigué retrouve son état normal. Un avatar **épuisé et déchu** le reste jusqu'à la reconquête.
 
 ### 6.4 Série (🔥)
