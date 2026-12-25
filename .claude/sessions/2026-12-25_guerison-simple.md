@@ -14,6 +14,7 @@
 - Blessé : 3 candidatures du joueur depuis le duel perdu, ou le boss suivant à terre (`woundLeft`, remplace `isWounded`)
 - Une seule ligne sous le titre pour les deux malus (`recoveryHint`) ; textes du duel, de la notification et de l'intro corrigés ; « Encore N coups pour guérir » retiré de la carte du boss
 - Parcours joué en local sur une base jetable (déchu et blessé, 3 ajouts, « Retour en grâce »)
+- Session du 21/11 archivée, son point ouvert est dans `reste-a-faire.md`
 
 ## Reste à faire
 - Mise en production (accord d'Adrien attendu)
