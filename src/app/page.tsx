@@ -17,7 +17,8 @@ import { ArenaIncoming, ArenaPending, type ArenaLaunch } from "@/components/Aren
 import { ANSWER_WITHIN_MS, arenaCrowns, arenaPhase, arenaState, canProvoke, CURRENT_RULES, ENERGY_PER_TURN, finishedArenas, MAX_ENERGY, openArena, startEnergy, statsFor, type ArenaEntry, type ArenaInput } from "@/game/arena";
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { canLaunch, challengeScore, crownHolder, deadlineFor, lastFinished, openChallenge, phaseOf, timeLeft, untilLabel, type ChallengeRow } from "@/game/challenge";
-import { bossInSentence, currentDuel, isWounded, pastDuels, type Duel } from "@/game/duel";
+import { recoveryHint } from "@/game/avatar";
+import { bossInSentence, currentDuel, pastDuels, woundLeft, type Duel } from "@/game/duel";
 import { parisDay } from "@/game/calendar";
 import { justWonNudge, NUDGE_MESSAGES, pendingNudge, sentToday } from "@/game/nudges";
 import Link from "next/link";
@@ -239,7 +240,10 @@ export default async function HomePage(): Promise<React.ReactElement> {
   const duelInput = await loadDuelInput(game);
   const duel = currentDuel(duelInput, now);
   const lastDuel = pastDuels(duelInput, now)[0] ?? null;
-  const wounded = isWounded(duelInput, now);
+  const myWound = woundLeft(duelInput, player.id, now);
+  const wounded = myWound > 0;
+  const partnerWounded = partner !== null && woundLeft(duelInput, partner.id, now) > 0;
+  const recovery = recoveryHint(me.character, me.comebackLeft, myWound);
   const arenas = arenaInputs(game);
   const crownIds = new Set([crownHolder(game.challenges, now), ...arenaCrowns(arenas, now)].filter((id): id is string => id !== null));
   const openFight = openArena(game.arenas, now);
@@ -259,7 +263,7 @@ export default async function HomePage(): Promise<React.ReactElement> {
   const lastChallenge = lastFinished(game.challenges, now);
   const names = Object.fromEntries(game.players.map((p) => [p.id, p.pseudo]));
   const walkers = [me, ...(partner ? [partner] : [])].map((v) => ({
-    pseudo: v.pseudo, level: v.level, character: v.character, color: v.color, form: v.displayedForm, mood: v.mood, hurt: wounded, crown: crownIds.has(v.id),
+    pseudo: v.pseudo, level: v.level, character: v.character, color: v.color, form: v.displayedForm, mood: v.mood, hurt: v.id === me.id ? wounded : partnerWounded, crown: crownIds.has(v.id),
     status: v.idleWorkdays >= 2 ? partnerStatus(v) : null,
   }));
   const todayItems: TodayItem[] = me.today.items.map((a) => {
@@ -335,13 +339,13 @@ export default async function HomePage(): Promise<React.ReactElement> {
                 <Streak days={me.streak} />
               </div>
               <span className="text-sm text-muted">{me.title}{wounded ? " · blessé" : ""}</span>
-              {me.comeback ? <span className="text-xs text-gold">{me.comeback}</span> : null}
+              {recovery ? <span className="text-xs text-gold">{recovery}</span> : null}
               <Bar value={me.xpInLevel} max={me.xpForNext} label="Expérience du niveau" />
               <span className="num text-sm text-muted">{me.xpInLevel} / {me.xpForNext} XP</span>
             </div>
           </div>
           <GoalBlock view={me} />
-          {duel ? <BossCard duel={duel} names={names} meId={player.id} wounded={wounded} now={now} /> : null}
+          {duel ? <BossCard duel={duel} names={names} meId={player.id} now={now} /> : null}
           {outgoing && partner ? <ChallengePending id={outgoing.id} partnerName={partner.pseudo} target={outgoing.target} until={untilLabel(outgoing.deadline)} /> : null}
           {running && partner ? <ChallengeRace challenge={running} views={[me, partner]} apps={game.apps} now={now} /> : null}
           {arenaOutgoing && partner ? <ArenaPending id={arenaOutgoing.id} partnerName={partner.pseudo} expires={`demain ${TIME.format(new Date(arenaOutgoing.createdAt.getTime() + ANSWER_WITHIN_MS))}`} /> : null}
@@ -359,7 +363,7 @@ export default async function HomePage(): Promise<React.ReactElement> {
           {partner ? (
             <>
               <div className="flex items-end gap-3">
-                <Sprite character={partner.character} color={partner.color} form={partner.displayedForm} mood={partner.mood} px={3} label={partner.title} hurt={wounded} crown={crownIds.has(partner.id)} />
+                <Sprite character={partner.character} color={partner.color} form={partner.displayedForm} mood={partner.mood} px={3} label={partner.title} hurt={partnerWounded} crown={crownIds.has(partner.id)} />
                 {partnerCompanion && partnerRow ? (
                   <span className="flex flex-col items-center gap-0.5">
                     <Companion id={partnerCompanion} px={2} />
@@ -368,7 +372,7 @@ export default async function HomePage(): Promise<React.ReactElement> {
                 ) : null}
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className="font-display text-[11px] leading-relaxed">{partner.pseudo} · Niv. {partner.level}</span>
-                  <span className="text-sm text-muted">{partner.title} · {wounded ? "blessé" : `série ${partner.streak}`}</span>
+                  <span className="text-sm text-muted">{partner.title} · {partnerWounded ? "blessé" : `série ${partner.streak}`}</span>
                   {partner.idleWorkdays >= 2 ? <span className="text-sm text-danger">{partnerStatus(partner)}</span> : null}
                 </div>
               </div>

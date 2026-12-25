@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { avatarState, bestStreak, countsByDay, currentStreak, reconquestHint } from "./avatar";
+import { avatarState, bestStreak, countsByDay, currentStreak, recoveryHint } from "./avatar";
 import type { Application } from "./xp";
 
 function counts(entries: Record<string, number>): Map<string, number> {
@@ -66,14 +66,22 @@ describe("avatarState", () => {
     expect(s).toMatchObject({ fallen: true, mood: "exhausted", lostForms: 1, idleWorkdays: 0 });
   });
 
-  test("3 applications over 2 consecutive days reconquer", () => {
-    const s = avatarState(counts({ "2026-11-02": 1, "2026-11-12": 1, "2026-11-13": 2 }), 4, "2026-11-13");
-    expect(s).toMatchObject({ fallen: false, lostForms: 0, displayedForm: 4, mood: "normal", reconquests: 1 });
+  test("3 applications since the fall reconquer, on one day or spread out", () => {
+    const back = { fallen: false, lostForms: 0, displayedForm: 4, mood: "normal", reconquests: 1, comebackLeft: 0 };
+    expect(avatarState(counts({ "2026-11-02": 1, "2026-11-12": 3 }), 4, "2026-11-12")).toMatchObject(back);
+    expect(avatarState(counts({ "2026-11-02": 1, "2026-11-12": 1, "2026-11-13": 2 }), 4, "2026-11-13")).toMatchObject(back);
+    expect(avatarState(counts({ "2026-11-02": 1, "2026-11-12": 1, "2026-11-14": 1, "2026-11-16": 1 }), 4, "2026-11-16")).toMatchObject(back);
   });
 
-  test("2 applications over 2 days do not reconquer", () => {
-    const s = avatarState(counts({ "2026-11-02": 1, "2026-11-12": 1, "2026-11-13": 1 }), 4, "2026-11-13");
-    expect(s).toMatchObject({ fallen: true, lostForms: 1 });
+  test("counts down the applications left before the comeback", () => {
+    expect(avatarState(counts({ "2026-11-02": 9 }), 4, "2026-11-11").comebackLeft).toBe(3);
+    expect(avatarState(counts({ "2026-11-02": 9, "2026-11-12": 1, "2026-11-13": 1 }), 4, "2026-11-13")).toMatchObject({ fallen: true, lostForms: 1, comebackLeft: 1 });
+    expect(avatarState(counts({ "2026-11-02": 9 }), 4, "2026-11-03").comebackLeft).toBe(0);
+  });
+
+  test("a second fall starts the count again", () => {
+    const c = counts({ "2026-11-02": 1, "2026-11-12": 5 });
+    expect(avatarState(c, 4, "2026-11-23")).toMatchObject({ fallen: true, comebackLeft: 3, reconquests: 1 });
   });
 
   test("fallen player who applies once then stops does not lose forms twice", () => {
@@ -82,17 +90,12 @@ describe("avatarState", () => {
   });
 });
 
-describe("reconquestHint", () => {
-  test("nothing yet: asks for 3 over 2 days in a row", () => {
-    expect(reconquestHint(counts({}), "2026-12-10")).toBe("3 candidatures sur 2 jours d'affilée et tu retrouves ton armure");
+describe("recoveryHint", () => {
+  test("nothing to recover from", () => expect(recoveryHint("KNIGHT", 0, 0)).toBeNull());
+  test("fallen: armor for the knight, shape for the panda", () => {
+    expect(recoveryHint("KNIGHT", 3, 0)).toBe("Encore 3 candidatures et tu retrouves ton armure");
+    expect(recoveryHint("PANDA", 1, 0)).toBe("Encore une candidature et tu retrouves ta forme");
   });
-  test("yesterday already counts: today is enough", () => {
-    expect(reconquestHint(counts({ "2026-12-09": 4 }), "2026-12-10")).toBe("Une candidature aujourd'hui et tu retrouves ton armure");
-    expect(reconquestHint(counts({ "2026-12-09": 1 }), "2026-12-10")).toBe("Encore 2 candidatures aujourd'hui et tu retrouves ton armure");
-    expect(reconquestHint(counts({ "2026-12-09": 1, "2026-12-10": 1 }), "2026-12-10")).toBe("Une candidature aujourd'hui et tu retrouves ton armure");
-  });
-  test("only today: the rest is for tomorrow", () => {
-    expect(reconquestHint(counts({ "2026-12-10": 1 }), "2026-12-10")).toBe("Encore 2 candidatures demain et tu retrouves ton armure");
-    expect(reconquestHint(counts({ "2026-12-10": 4 }), "2026-12-10")).toBe("Une candidature demain et tu retrouves ton armure");
-  });
+  test("wounded only", () => expect(recoveryHint("KNIGHT", 0, 2)).toBe("Encore 2 candidatures et ton bandage tombe"));
+  test("both: one line, the longest count", () => expect(recoveryHint("KNIGHT", 1, 3)).toBe("Encore 3 candidatures et tu retrouves ton armure"));
 });
